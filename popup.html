@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApplySignal</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #fff;
+      color: #1d1d1d;
+      width: 320px;
+      padding: 16px;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 12px;
+    }
+    label {
+      display: block;
+      margin: 10px 0 4px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    input[type="number"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      border: 1px solid #cfd4da;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #111;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend {
+      margin: 10px 0 14px;
+      padding: 10px;
+      border: 1px solid #e0e4e8;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .legend-icon.green {
+      background: #e6f7ea;
+      color: #137333;
+      border: 1px solid #8ccf9a;
+    }
+    .legend-icon.yellow {
+      background: #fff7e5;
+      color: #9a5a00;
+      border: 1px solid #f0c27b;
+    }
+    .legend-icon.red {
+      background: #fdecea;
+      color: #a50e0e;
+      border: 1px solid #f0a19c;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 400;
+    }
+    button {
+      margin-top: 14px;
+      width: 100%;
+      padding: 10px 14px;
+      background: #0a66c2;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #084d97;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #4a4a4a;
+      min-height: 18px;
+    }
+    .note {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #5f6368;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <h1>ApplySignal</h1>
+  <div class="legend" aria-label="Signal legend">
+    <div class="legend-row"><span class="legend-icon green">&#10003;</span>Worth applying</div>
+    <div class="legend-row"><span class="legend-icon yellow">&#9888;</span>Review first</div>
+    <div class="legend-row"><span class="legend-icon red">&#10005;</span>Low priority</div>
+  </div>
+  <form id="prefsForm">
+    <label for="minSalary">Minimum salary ($)</label>
+    <input id="minSalary" type="number" min="0" step="1000" />
+
+    <label class="checkbox-label">
+      <input id="easyApplyPositive" type="checkbox" />
+      Easy Apply is positive
+    </label>
+
+    <button type="submit">Save preferences</button>
+    <div class="status" id="statusText"></div>
+  </form>
+  <div class="note">
+    ApplySignal scores useful visible LinkedIn job signals so good listings are easier to spot.
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
