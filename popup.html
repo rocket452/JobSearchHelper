@@ -10,7 +10,8 @@
       font-family: Arial, sans-serif;
       background: #fff;
       color: #1d1d1d;
-      width: 320px;
+      width: min(320px, 100vw);
+      box-sizing: border-box;
       padding: 16px;
     }
     h1 {
@@ -23,7 +24,8 @@
       font-size: 13px;
       font-weight: 600;
     }
-    input[type="number"] {
+    input[type="number"],
+    select {
       width: 100%;
       box-sizing: border-box;
       padding: 8px;
@@ -78,9 +80,33 @@
     }
     .checkbox-label {
       display: flex;
-      align-items: center;
-      gap: 6px;
+      align-items: flex-start;
+      gap: 8px;
+      margin: 8px 0 0;
+      line-height: 1.35;
       font-weight: 400;
+    }
+    .checkbox-label input {
+      margin-top: 2px;
+      flex: 0 0 auto;
+    }
+    .section {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #eceff2;
+    }
+    .section:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #5f6368;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
     }
     button {
       margin-top: 14px;
@@ -108,6 +134,20 @@
       color: #5f6368;
       line-height: 1.4;
     }
+    @media (max-width: 360px) {
+      body {
+        padding: 12px;
+      }
+      h1 {
+        font-size: 17px;
+      }
+      .legend {
+        padding: 8px;
+      }
+      button {
+        padding: 10px 12px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -118,13 +158,46 @@
     <div class="legend-row"><span class="legend-icon red">&#10005;</span>Low priority</div>
   </div>
   <form id="prefsForm">
-    <label for="minSalary">Minimum salary ($)</label>
-    <input id="minSalary" type="number" min="0" step="1000" />
+    <div class="section">
+      <div class="section-title">Scoring</div>
+      <label class="checkbox-label">
+        <input id="easyApplyPositive" type="checkbox" />
+        Easy Apply is positive
+      </label>
 
-    <label class="checkbox-label">
-      <input id="easyApplyPositive" type="checkbox" />
-      Easy Apply is positive
-    </label>
+      <label for="lowPriorityDisplay">Low priority jobs</label>
+      <select id="lowPriorityDisplay">
+        <option value="show">Show all</option>
+        <option value="dim">Dim low priority</option>
+        <option value="hide">Hide low priority</option>
+      </select>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Filters</div>
+      <label class="checkbox-label">
+        <input id="hideApplied" type="checkbox" />
+        Hide already applied
+      </label>
+
+      <label class="checkbox-label">
+        <input id="hideViewed" type="checkbox" />
+        Hide already viewed
+      </label>
+
+      <label class="checkbox-label">
+        <input id="hidePromoted" type="checkbox" />
+        Hide promoted jobs
+      </label>
+
+      <label for="staleJobAgeDays">Hide stale jobs older than</label>
+      <select id="staleJobAgeDays">
+        <option value="off">Off</option>
+        <option value="14">14 days</option>
+        <option value="30">30 days</option>
+        <option value="60">60 days</option>
+      </select>
+    </div>
 
     <button type="submit">Save preferences</button>
     <div class="status" id="statusText"></div>

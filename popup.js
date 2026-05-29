@@ -1,18 +1,34 @@
 const DEFAULT_PREFERENCES = {
-  minSalary: 0,
-  easyApplyPositive: true
+  easyApplyPositive: true,
+  lowPriorityDisplay: 'show',
+  hideApplied: false,
+  hideViewed: false,
+  hidePromoted: false,
+  staleJobAgeDays: 'off'
 };
 
-const minSalaryField = document.getElementById('minSalary');
 const easyApplyField = document.getElementById('easyApplyPositive');
+const lowPriorityDisplayField = document.getElementById('lowPriorityDisplay');
+const hideAppliedField = document.getElementById('hideApplied');
+const hideViewedField = document.getElementById('hideViewed');
+const hidePromotedField = document.getElementById('hidePromoted');
+const staleJobAgeDaysField = document.getElementById('staleJobAgeDays');
 const statusText = document.getElementById('statusText');
 const prefsForm = document.getElementById('prefsForm');
 
 function loadPreferences() {
   chrome.storage.local.get(DEFAULT_PREFERENCES, (result) => {
     const prefs = { ...DEFAULT_PREFERENCES, ...result };
-    minSalaryField.value = Number(prefs.minSalary) || 0;
     easyApplyField.checked = prefs.easyApplyPositive !== false;
+    lowPriorityDisplayField.value = ['show', 'dim', 'hide'].includes(prefs.lowPriorityDisplay)
+      ? prefs.lowPriorityDisplay
+      : DEFAULT_PREFERENCES.lowPriorityDisplay;
+    hideAppliedField.checked = prefs.hideApplied === true;
+    hideViewedField.checked = prefs.hideViewed === true;
+    hidePromotedField.checked = prefs.hidePromoted === true;
+    staleJobAgeDaysField.value = ['off', '14', '30', '60'].includes(prefs.staleJobAgeDays)
+      ? prefs.staleJobAgeDays
+      : DEFAULT_PREFERENCES.staleJobAgeDays;
   });
 }
 
@@ -22,8 +38,12 @@ function savePreferences(event) {
   }
 
   const prefs = {
-    minSalary: Number(minSalaryField.value) || 0,
-    easyApplyPositive: easyApplyField.checked
+    easyApplyPositive: easyApplyField.checked,
+    lowPriorityDisplay: lowPriorityDisplayField.value,
+    hideApplied: hideAppliedField.checked,
+    hideViewed: hideViewedField.checked,
+    hidePromoted: hidePromotedField.checked,
+    staleJobAgeDays: staleJobAgeDaysField.value
   };
 
   chrome.storage.local.set(prefs, () => {
