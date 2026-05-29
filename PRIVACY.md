@@ -1,6 +1,6 @@
 # ApplySignal Privacy Policy
 
-Last updated: May 28, 2026
+Last updated: May 29, 2026
 
 ApplySignal is a Chrome extension that helps job seekers triage visible LinkedIn Jobs cards. It adds local scoring, badges, filters, and history indicators to job cards that are already rendered in the user's browser.
 
@@ -12,30 +12,32 @@ ApplySignal stores the following data locally in Chrome storage:
 
 - Extension preferences, such as filtering and scoring settings.
 - Local job history, keyed by visible LinkedIn job IDs or job URLs.
-- Daily activity state used for visible summary counts and daily free-score limits.
+- Daily activity state used for visible summary counts, daily free-score limits, and applied/skipped status indicators.
 
 ## Data Sharing
 
 ApplySignal does not sell, rent, or share user data.
 
-ApplySignal does not send LinkedIn job data, browsing history, preferences, or job history to the developer, analytics services, advertising networks, or any external server.
+ApplySignal does not send LinkedIn job data, browsing history, preferences, local job history, or daily activity state to the developer, analytics services, advertising networks, or any external server.
 
 ApplySignal does not use LinkedIn APIs, does not automate LinkedIn actions, and does not submit applications or messages.
 
 ## Local Processing
 
-All scoring and filtering happens locally in the browser. The extension uses `chrome.storage.local` so preferences and job history remain on the user's device unless the browser or user settings sync extension storage.
+All scoring, filtering, and history tracking happen locally in the browser. The extension uses `chrome.storage.local`, which stores extension data locally in the user's Chrome profile for that browser installation.
 
 ## Permissions
 
-ApplySignal requests Chrome storage permission to save preferences and local job history.
+ApplySignal requests Chrome storage permission to save preferences, local job history, and daily activity state required for summaries and daily limits.
 
 ApplySignal requests access to `https://www.linkedin.com/*` so the content script can remain active as LinkedIn navigates between LinkedIn Jobs pages inside its single-page app. The extension is designed to run its job-card scoring behavior only on LinkedIn Jobs pages.
 
 ## Limited Use
 
-The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.
+ApplySignal handles LinkedIn Jobs page content only to provide its user-facing job scoring, filtering, summary, and history features. ApplySignal does not sell user data, does not use it for advertising, and does not transfer it to third parties except as required by law.
 
 ## Contact
 
-TODO: Add support email or website URL before public release.
+For privacy questions or support requests, visit:
+
+https://github.com/rocket452/JobSearchHelper/issues
