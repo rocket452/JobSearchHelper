@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy - ApplySignal</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #ffffff;
+      color: #17202a;
+      line-height: 1.55;
+    }
+
+    a {
+      color: #0a66c2;
+    }
+
+    header,
+    footer {
+      border-bottom: 1px solid #d8e0e8;
+      background: #f5f8fb;
+    }
+
+    footer {
+      border-top: 1px solid #d8e0e8;
+      border-bottom: none;
+      color: #5f6b76;
+    }
+
+    .bar,
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 18px 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: #17202a;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .brand img {
+      width: 30px;
+      height: 30px;
+    }
+
+    main {
+      padding-top: 42px;
+      padding-bottom: 56px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 40px;
+      line-height: 1.1;
+    }
+
+    h2 {
+      margin: 30px 0 10px;
+      font-size: 22px;
+    }
+
+    p,
+    li {
+      color: #4f5f6f;
+    }
+
+    ul {
+      padding-left: 22px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <a class="brand" href="./">
+        <img src="assets/icons/icon-128.png" alt="ApplySignal icon" />
+        <span>ApplySignal</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <h1>Privacy Policy</h1>
+    <p>Last updated: June 2, 2026</p>
+
+    <p>
+      ApplySignal is a Chrome extension that helps job seekers triage visible LinkedIn Jobs cards. It adds local
+      scoring, badges, filters, and history indicators to job cards that are already rendered in the user's browser.
+    </p>
+
+    <h2>Data The Extension Uses</h2>
+    <p>
+      ApplySignal processes visible LinkedIn Jobs page content in the browser, such as job titles, company names,
+      locations, applicant-count text, posting-age text, Easy Apply labels, promoted labels, applied/viewed labels,
+      and other visible job-card signals.
+    </p>
+    <p>ApplySignal stores the following data locally in Chrome storage:</p>
+    <ul>
+      <li>Extension preferences, such as filtering and scoring settings.</li>
+      <li>Local job history, keyed by visible LinkedIn job IDs or job URLs.</li>
+      <li>Daily activity state used for visible summary counts, daily free-score limits, and applied/skipped status indicators.</li>
+      <li>ExtensionPay billing status used to determine whether Free or Pro plan limits apply.</li>
+    </ul>
+
+    <h2>Data Sharing</h2>
+    <p>
+      ApplySignal does not send LinkedIn job data, browsing history, preferences, local job history, or daily activity
+      state to the developer, analytics services, advertising networks, ExtensionPay, or any external server.
+    </p>
+    <p>
+      If a user chooses to upgrade, manage, or log in to a paid plan, ApplySignal uses the bundled ExtensionPay
+      library to communicate with ExtensionPay.com and manage paid status. ApplySignal does not include LinkedIn
+      job-card content in that billing flow.
+    </p>
+
+    <h2>Local Processing</h2>
+    <p>
+      All scoring, filtering, and history tracking happen locally in the browser. The extension uses
+      chrome.storage.local, which stores extension data locally in the user's Chrome profile for that browser
+      installation.
+    </p>
+
+    <h2>Permissions</h2>
+    <p>
+      ApplySignal requests Chrome storage permission to save preferences, local job history, daily activity state,
+      and billing status required for plan limits.
+    </p>
+    <p>
+      ApplySignal requests access to https://www.linkedin.com/* so the content script can remain active as LinkedIn
+      navigates between LinkedIn Jobs pages inside its single-page app. The extension is designed to run its job-card
+      scoring behavior only on LinkedIn Jobs pages.
+    </p>
+
+    <h2>Limited Use</h2>
+    <p>
+      ApplySignal handles LinkedIn Jobs page content only to provide its user-facing job scoring, filtering, summary,
+      and history features. ApplySignal does not sell user data, does not use it for advertising, and does not
+      transfer it to third parties except as required by law.
+    </p>
+
+    <h2>Contact</h2>
+    <p>
+      For privacy questions or support requests, visit
+      <a href="https://github.com/rocket452/JobSearchHelper/issues">GitHub Issues</a>.
+    </p>
+  </main>
+
+  <footer>
+    <div class="bar">
+      <a href="./">Home</a>
+      <span> | </span>
+      <a href="support.html">Support</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -2,6 +2,13 @@
 
 All notable changes to ApplySignal will be documented in this file.
 
+## Unreleased
+
+- Adds ExtensionPay-backed Free/Pro billing helpers.
+- Adds popup plan status, daily Free usage, and ExtensionPay upgrade/manage/login actions.
+- Lets active ExtensionPay Pro status remove the daily scoring cap.
+- Shows an upgrade notice when the Free daily scoring limit is reached.
+
 ## [0.1.0] - 2026-05-23
 
 - First public preview release.

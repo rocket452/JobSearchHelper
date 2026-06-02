@@ -12,7 +12,8 @@ ApplySignal is a minimal LinkedIn Jobs triage assistant that highlights useful a
 - Shows visible history warning chips such as `Seen 3 times`, `First seen 2w ago`, and `Reappeared`.
 - Shows a Current Page Summary above the job list with counts for currently visible/rendered job cards.
 - Scores job cards using visible signals that add to or subtract from a final ApplySignal score.
-- Scores up to 60 new jobs per day in this preview build; previously scored jobs remain visible.
+- Scores up to 60 new jobs per day on the Free plan; previously scored jobs remain visible.
+- Supports ExtensionPay-backed Pro status that removes the daily scoring cap.
 - Uses three signal levels:
   - `Worth applying`
   - `Review first`
@@ -23,6 +24,9 @@ ApplySignal is a minimal LinkedIn Jobs triage assistant that highlights useful a
 ## Files included
 
 - `manifest.json` - Manifest V3 configuration
+- `ExtPay.js` - Bundled ExtensionPay payment library
+- `background.js` - Background service worker for ExtensionPay events and billing sync
+- `billing.js` - Shared Free/Pro plan helpers
 - `content.js` - Content script that scans LinkedIn job cards and injects badges
 - `popup.html` - Preferences popup UI
 - `popup.js` - Popup logic for saving preferences
@@ -84,9 +88,18 @@ ApplySignal is a minimal LinkedIn Jobs triage assistant that highlights useful a
 
 ## Preview daily score limit
 
-- This preview build scores up to 60 new jobs per day.
+- The Free plan scores up to 60 new jobs per day.
 - After the daily limit is reached, new unscored jobs show a limit badge.
 - Free scores reset the next day.
+- Pro removes the daily scoring cap when ExtensionPay reports an active paid user.
+
+## Monetization
+
+- See `docs/monetization.md` before releasing a paid build.
+- Register ApplySignal in ExtensionPay and confirm `EXTENSIONPAY_EXTENSION_ID` in `billing.js`.
+- The popup shows plan status and current Free score usage.
+- The LinkedIn summary shows an upgrade notice after the Free daily limit is reached.
+- `ExtPay.js` is bundled locally and initialized by `background.js`.
 
 ## Local job history
 
