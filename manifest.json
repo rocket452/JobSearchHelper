@@ -13,6 +13,12 @@
   "host_permissions": [
     "https://www.linkedin.com/*"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src https://extensionpay.com;"
+  },
   "action": {
     "default_icon": {
       "16": "assets/icons/icon-16.png",
@@ -28,8 +34,15 @@
       "matches": [
         "https://www.linkedin.com/*"
       ],
-      "js": ["content.js"],
+      "js": ["billing.js", "content.js"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://extensionpay.com/*"
+      ],
+      "js": ["ExtPay.js"],
+      "run_at": "document_start"
     }
   ]
 }

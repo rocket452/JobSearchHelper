@@ -8,6 +8,7 @@ const DEFAULT_PREFERENCES = {
 };
 
 let currentPreferences = { ...DEFAULT_PREFERENCES };
+let currentBilling = getDefaultBillingState();
 let lastHref = location.href;
 
 const BADGE_SELECTOR = '.applysignal-badge';
@@ -110,7 +111,8 @@ const DAILY_LIMIT_RESET_MARKER_KEY = 'applysignalDailyLimitResetMarker';
 const DAILY_LIMIT_RESET_MARKER_VALUE = '2026-05-29-reset-v4';
 const JOB_HISTORY_RESET_MARKER_KEY = 'applysignalJobHistoryResetMarker';
 const JOB_HISTORY_RESET_MARKER_VALUE = '2026-05-29-history-reset-v1';
-const FREE_DAILY_SCORE_LIMIT = 60;
+const BILLING_STORAGE_KEY = globalThis.ApplySignalBilling?.BILLING_STORAGE_KEY || 'applysignalBilling';
+const FREE_DAILY_SCORE_LIMIT = globalThis.ApplySignalBilling?.FREE_DAILY_SCORE_LIMIT || 60;
 const MAX_JOB_HISTORY_ENTRIES = 1000;
 const MAX_DAILY_ACTIVITY_ENTRIES = 2000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -198,6 +200,17 @@ const ROUTE_REFRESH_SCAN_DELAYS = [150, 500, 1200, 2500, 5000];
 const COLLECTION_ROUTE_REFRESH_SCAN_DELAYS = [150, 500, 1200, 2500, 5000, 8000, 12000, 18000];
 const POTENTIAL_NAVIGATION_SCAN_DELAYS = [100, 350, 900, 1800, 3500, 6500];
 const EMPTY_SCAN_RETRY_DELAYS = [500, 1000, 2000, 4000, 8000];
+const JOBS_PAGE_RECOVERY_SCAN_DELAYS = [120, 400, 900, 1600, 2600, 4000, 6000, 8500, 12000, 17000, 23000];
+const ACTIVE_SCROLL_DEFER_MS = 450;
+const LIGHTWEIGHT_JOB_CANDIDATE_SELECTOR = [
+  JOB_LINK_SELECTOR,
+  'li[data-occludable-job-id]',
+  '.job-card-container',
+  '.jobs-search-results__list-item',
+  '[data-job-id]',
+  '[data-entity-urn*="jobPosting"]',
+  '[data-chameleon-result-urn*="jobPosting"]'
+].join(',');
 const PAGINATION_CONTAINER_SELECTOR = [
   '.jobs-search-results-list__pagination',
   '.jobs-search-pagination',
@@ -226,6 +239,8 @@ let pendingFallbackScanTimer = null;
 let pendingEmptyScanRetryTimer = null;
 let routeRefreshTimers = [];
 let potentialNavigationScanTimers = [];
+let jobsPageRecoveryScanTimers = [];
+let jobsPageRecoveryRunId = 0;
 let emptyScanRetryCount = 0;
 let seenHistoryKeysOnPage = new Set();
 let lastApplySignalCleanupHref = '';
@@ -233,6 +248,7 @@ let lastApplySignalScanStats = null;
 let extensionContextInvalidated = false;
 let domObserver = null;
 let observedDomRoot = null;
+let lastScrollAt = 0;
 
 function ensurePageStyles() {
   if (document.getElementById(PAGE_STYLE_ID)) return;
@@ -791,6 +807,43 @@ function ensurePageStyles() {
       overflow-wrap: anywhere;
     }
 
+    .applysignal-quota-notice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-sizing: border-box;
+      margin-top: 10px;
+      padding: 9px 10px;
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      border-left: 4px solid #2563eb;
+      border-radius: 6px;
+      background: rgba(219, 234, 254, 0.72);
+      color: #1f3a68;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .applysignal-quota-notice__text {
+      min-width: 0;
+    }
+
+    .applysignal-quota-notice__button {
+      appearance: none;
+      flex: 0 0 auto;
+      margin: 0;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: #0a66c2;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
     .applysignal-filter-pagination-notice {
       box-sizing: border-box;
       margin: 8px 12px 10px;
@@ -890,6 +943,12 @@ function ensurePageStyles() {
         right: 36px;
         max-width: min(150px, calc(100% - 92px));
       }
+
+      .applysignal-quota-notice {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+      }
     }
 
     :is(${JOB_CARD_SHELL_SELECTOR})[data-applysignal-level] {
@@ -982,6 +1041,49 @@ function ensurePageStyles() {
 
 function normalizeStaleJobAgeDays(value) {
   return ['off', '14', '30', '60'].includes(value) ? value : DEFAULT_PREFERENCES.staleJobAgeDays;
+}
+
+function getBillingApi() {
+  return globalThis.ApplySignalBilling || null;
+}
+
+function getDefaultBillingState() {
+  const billing = getBillingApi();
+  return billing?.getDefaultBillingState?.() || {
+    provider: 'extensionpay',
+    plan: 'free',
+    status: 'free',
+    licenseEmail: '',
+    providerUserId: '',
+    subscriptionStatus: '',
+    planNickname: '',
+    paidAt: '',
+    currentPeriodEnd: '',
+    lastSyncedAt: '',
+    lastError: ''
+  };
+}
+
+function normalizeBillingState(value) {
+  const billing = getBillingApi();
+  if (billing?.normalizeBillingState) {
+    return billing.normalizeBillingState(value);
+  }
+
+  return getDefaultBillingState();
+}
+
+function isProPlanActive() {
+  return getBillingApi()?.isPro?.(currentBilling) === true;
+}
+
+function getActiveDailyScoreLimit() {
+  const billing = getBillingApi();
+  if (billing?.getDailyScoreLimit) {
+    return billing.getDailyScoreLimit(currentBilling);
+  }
+
+  return FREE_DAILY_SCORE_LIMIT;
 }
 
 function stopExtensionBackedWork() {
@@ -1130,6 +1232,15 @@ function safeGetStorage() {
     stored.staleJobAgeDays = normalizeStaleJobAgeDays(stored.staleJobAgeDays);
     return stored;
   });
+}
+
+function safeGetBilling() {
+  const defaultBilling = getDefaultBillingState();
+  return safeChromeStorageGet(
+    { [BILLING_STORAGE_KEY]: defaultBilling },
+    { [BILLING_STORAGE_KEY]: defaultBilling },
+    'ApplySignal billing storage error'
+  ).then((result) => normalizeBillingState(result[BILLING_STORAGE_KEY]));
 }
 
 function safeGetJobHistory() {
@@ -1297,17 +1408,22 @@ function hasDailyScore(jobKey) {
 
 function getDailyScoreQuotaState() {
   const used = getDailyScoreCount();
-  const remaining = Math.max(0, FREE_DAILY_SCORE_LIMIT - used);
+  const limit = getActiveDailyScoreLimit();
+  const isUnlimited = !Number.isFinite(limit);
+  const remaining = isUnlimited ? null : Math.max(0, limit - used);
   return {
-    limit: FREE_DAILY_SCORE_LIMIT,
+    limit,
     remaining,
     used,
-    isLimited: remaining <= 0
+    isLimited: !isUnlimited && remaining <= 0,
+    isUnlimited,
+    plan: isProPlanActive() ? 'pro' : 'free'
   };
 }
 
 function canScoreJobToday(jobKey) {
-  return hasDailyScore(jobKey) || getDailyScoreCount() < FREE_DAILY_SCORE_LIMIT;
+  const quota = getDailyScoreQuotaState();
+  return quota.isUnlimited || hasDailyScore(jobKey) || quota.used < quota.limit;
 }
 
 function recordDailyAction(action, jobKey) {
@@ -2260,6 +2376,61 @@ function clearPotentialNavigationScanTimers() {
   potentialNavigationScanTimers = [];
 }
 
+function clearJobsPageRecoveryScanTimers() {
+  jobsPageRecoveryScanTimers.forEach((timer) => clearTimeout(timer));
+  jobsPageRecoveryScanTimers = [];
+}
+
+function hasApplySignalCoverage() {
+  return Boolean(
+    document.querySelector(BADGE_SELECTOR) ||
+    document.querySelector(QUOTA_BADGE_SELECTOR) ||
+    document.querySelector('[data-applysignal-checked]')
+  );
+}
+
+function hasLightweightJobCandidates() {
+  return Boolean(document.querySelector(LIGHTWEIGHT_JOB_CANDIDATE_SELECTOR));
+}
+
+function isActivelyScrolling() {
+  return Date.now() - lastScrollAt < ACTIVE_SCROLL_DEFER_MS;
+}
+
+function handleScrollActivity() {
+  lastScrollAt = Date.now();
+}
+
+function scheduleJobsPageRecoveryScans({ forceRestart = false } = {}) {
+  if (!document.body || !isLinkedInJobsPage()) return;
+  if (!forceRestart && jobsPageRecoveryScanTimers.length) return;
+
+  clearJobsPageRecoveryScanTimers();
+  const runId = ++jobsPageRecoveryRunId;
+
+  JOBS_PAGE_RECOVERY_SCAN_DELAYS.forEach((delayMs, index) => {
+    const timer = setTimeout(() => {
+      jobsPageRecoveryScanTimers = jobsPageRecoveryScanTimers.filter((activeTimer) => activeTimer !== timer);
+
+      if (runId !== jobsPageRecoveryRunId || !isLinkedInJobsPage()) return;
+      if (hasApplySignalCoverage()) {
+        clearJobsPageRecoveryScanTimers();
+        return;
+      }
+
+      if (index > 1 && isActivelyScrolling()) return;
+      if (!hasLightweightJobCandidates()) return;
+
+      scanJobCards({ forceRefresh: index < 4 });
+      if (hasApplySignalCoverage()) {
+        clearJobsPageRecoveryScanTimers();
+      }
+    }, delayMs);
+
+    jobsPageRecoveryScanTimers.push(timer);
+  });
+}
+
 function scheduleRouteRefreshScans() {
   clearRouteRefreshTimers();
 
@@ -2270,6 +2441,11 @@ function scheduleRouteRefreshScans() {
   delays.forEach((delayMs, index) => {
     const timer = setTimeout(() => {
       routeRefreshTimers = routeRefreshTimers.filter((activeTimer) => activeTimer !== timer);
+      if (index > 1 && hasApplySignalCoverage()) return;
+      if (index > 1 && isActivelyScrolling() && hasLightweightJobCandidates()) {
+        scheduleFallbackRescan(1200);
+        return;
+      }
       scanJobCards({ forceRefresh: index < 2 });
     }, delayMs);
 
@@ -2313,6 +2489,10 @@ function scheduleFallbackRescan(delayMs = 2500) {
   clearTimeout(pendingFallbackScanTimer);
   pendingFallbackScanTimer = setTimeout(() => {
     pendingFallbackScanTimer = null;
+    if (isActivelyScrolling() && hasApplySignalCoverage()) {
+      scheduleFallbackRescan(1200);
+      return;
+    }
     scanJobCards();
   }, delayMs);
 }
@@ -2325,6 +2505,10 @@ function scheduleEmptyScanRetry() {
   pendingEmptyScanRetryTimer = setTimeout(() => {
     pendingEmptyScanRetryTimer = null;
     emptyScanRetryCount += 1;
+    if (isActivelyScrolling() && hasApplySignalCoverage()) {
+      scheduleEmptyScanRetry();
+      return;
+    }
     scanJobCards();
   }, delayMs);
 }
@@ -3073,6 +3257,9 @@ function publishApplySignalDebugSnapshot({ candidates = null, processableCandida
       isCollectionPage: isLinkedInJobsCollectionPage(),
       extensionContextAvailable: isExtensionContextAvailable(),
       extensionContextInvalidated,
+      billingPlan: currentBilling.plan,
+      billingStatus: currentBilling.status,
+      quotaState: getDailyScoreQuotaState(),
       stylePresent: Boolean(document.getElementById(PAGE_STYLE_ID)),
       summaryCount: document.querySelectorAll(SUMMARY_SELECTOR).length,
       badgeCount: document.querySelectorAll(BADGE_SELECTOR).length,
@@ -3087,9 +3274,11 @@ function publishApplySignalDebugSnapshot({ candidates = null, processableCandida
       processableCardCount: processableList.length,
       routeRefreshTimerCount: routeRefreshTimers.length,
       potentialNavigationTimerCount: potentialNavigationScanTimers.length,
+      jobsPageRecoveryTimerCount: jobsPageRecoveryScanTimers.length,
       hasFallbackScanTimer: pendingFallbackScanTimer !== null,
       hasEmptyScanRetryTimer: pendingEmptyScanRetryTimer !== null,
       observerAttachedToCurrentBody: observedDomRoot === document.body,
+      activelyScrolling: isActivelyScrolling(),
       emptyScanRetryCount,
       lastScan: lastApplySignalScanStats,
       firstLinks: rawLinks.slice(0, 5).map((link) => ({
@@ -3340,7 +3529,8 @@ function getCardFilterReasons(analysis, preferences) {
 function createQuotaBadge() {
   const badge = document.createElement('div');
   badge.className = QUOTA_BADGE_SELECTOR.slice(1);
-  badge.textContent = 'Limit reached';
+  badge.textContent = 'Free limit';
+  badge.title = 'Free daily score limit reached. Upgrade to Pro for unlimited scoring.';
   return badge;
 }
 
@@ -3719,7 +3909,8 @@ function clearApplySignalPageState({ force = false } = {}) {
     uiRefreshTimer !== null ||
     pendingFallbackScanTimer !== null ||
     pendingEmptyScanRetryTimer !== null ||
-    potentialNavigationScanTimers.length > 0;
+    potentialNavigationScanTimers.length > 0 ||
+    jobsPageRecoveryScanTimers.length > 0;
   const hasInMemoryState =
     Boolean(activeSummaryFilter) ||
     Boolean(activeSelectedJobKey) ||
@@ -3744,6 +3935,7 @@ function clearApplySignalPageState({ force = false } = {}) {
   cancelScheduledUiRefresh();
   clearRouteRefreshTimers();
   clearPotentialNavigationScanTimers();
+  clearJobsPageRecoveryScanTimers();
   clearTimeout(pendingFallbackScanTimer);
   pendingFallbackScanTimer = null;
   clearTimeout(pendingEmptyScanRetryTimer);
@@ -3834,6 +4026,61 @@ function createSummaryDashboard() {
   return summary;
 }
 
+function createQuotaNotice(quota) {
+  const notice = document.createElement('div');
+  notice.className = 'applysignal-quota-notice';
+
+  const text = document.createElement('div');
+  text.className = 'applysignal-quota-notice__text';
+  text.textContent = `${quota.used}/${quota.limit} free scores used today. Pro unlocks unlimited scoring.`;
+
+  const link = document.createElement('button');
+  link.type = 'button';
+  link.className = 'applysignal-quota-notice__button';
+  link.textContent = 'Upgrade';
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    openUpgradePageFromContent();
+  });
+
+  notice.appendChild(text);
+  notice.appendChild(link);
+  return notice;
+}
+
+function openUpgradePageFromContent() {
+  if (!isExtensionContextAvailable()) return;
+
+  try {
+    chrome.runtime.sendMessage({ type: 'applysignal:billing:open-payment' }, (response) => {
+      const error = getChromeLastError();
+      if (error) {
+        logChromeStorageError('ApplySignal failed to open ExtensionPay payment page', error);
+        return;
+      }
+
+      if (response?.billing) {
+        currentBilling = normalizeBillingState(response.billing);
+        scanJobCards({ forceRefresh: true });
+      }
+    });
+  } catch (error) {
+    logChromeStorageError('ApplySignal failed to request ExtensionPay payment page', error);
+  }
+}
+
+function updateQuotaNotice(summary) {
+  if (!summary) return;
+
+  summary.querySelectorAll('.applysignal-quota-notice').forEach((notice) => notice.remove());
+
+  const quota = getDailyScoreQuotaState();
+  if (!quota.isLimited) return;
+
+  summary.appendChild(createQuotaNotice(quota));
+}
+
 function ensureSummaryDashboard() {
   if (!shouldShowSummaryDashboard()) {
     activeSummaryFilter = '';
@@ -3849,7 +4096,6 @@ function ensureSummaryDashboard() {
   const summaries = Array.from(document.querySelectorAll(SUMMARY_SELECTOR));
   const summary = summaries[0] || createSummaryDashboard();
   summaries.slice(1).forEach((extraSummary) => extraSummary.remove());
-  summary.querySelectorAll('.applysignal-quota-notice').forEach((notice) => notice.remove());
 
   if (summary.parentElement !== list.parentElement || summary.nextElementSibling !== list) {
     list.parentElement.insertBefore(summary, list);
@@ -3884,6 +4130,7 @@ function updateSummary() {
     button.disabled = false;
   });
 
+  updateQuotaNotice(summary);
   applySummaryFilterToPage();
   updateFilterPaginationNotice();
 }
@@ -3958,6 +4205,9 @@ function scanJobCards({ forceRefresh = false } = {}) {
   };
 
   if (!processableCandidates.length) {
+    if (!hasApplySignalCoverage() && hasLightweightJobCandidates()) {
+      scheduleJobsPageRecoveryScans();
+    }
     scheduleEmptyScanRetry();
     refreshVisibleUi({ hideBannerDelay: false });
     return;
@@ -4011,11 +4261,15 @@ function scanJobCards({ forceRefresh = false } = {}) {
   }
 
   if (!processedAny) {
+    if (!hasApplySignalCoverage() && hasLightweightJobCandidates()) {
+      scheduleJobsPageRecoveryScans();
+    }
     scheduleEmptyScanRetry();
     refreshVisibleUi({ hideBannerDelay: false });
     return;
   }
 
+  clearJobsPageRecoveryScanTimers();
   refreshVisibleUi();
 }
 
@@ -4070,13 +4324,21 @@ function collectRemovedJobCardsFromMutations(mutations) {
 }
 
 function getChangedElementCount(mutations) {
-  return mutations.reduce((total, mutation) => {
-    if (mutation.type !== 'childList') return total;
+  let total = 0;
 
-    return total +
-      Array.from(mutation.addedNodes).filter((node) => node?.nodeType === Node.ELEMENT_NODE).length +
-      Array.from(mutation.removedNodes).filter((node) => node?.nodeType === Node.ELEMENT_NODE).length;
-  }, 0);
+  for (const mutation of mutations) {
+    if (mutation.type !== 'childList') continue;
+
+    for (const node of mutation.addedNodes) {
+      if (node?.nodeType === Node.ELEMENT_NODE) total += 1;
+    }
+
+    for (const node of mutation.removedNodes) {
+      if (node?.nodeType === Node.ELEMENT_NODE) total += 1;
+    }
+  }
+
+  return total;
 }
 
 function handleUrlChange() {
@@ -4092,6 +4354,7 @@ function handleUrlChange() {
     clearApplySignalPageState({ force: true });
     ensureDomObserver();
     showLoadingBanner();
+    scheduleJobsPageRecoveryScans({ forceRestart: true });
     scanJobCards({ forceRefresh: true });
     scheduleRouteRefreshScans();
   } else {
@@ -4107,7 +4370,7 @@ function runPotentialNavigationScan() {
 
   if (!isLinkedInJobsPage()) return;
 
-  scanJobCards();
+  scanJobCards({ forceRefresh: !hasApplySignalCoverage() });
 }
 
 function schedulePotentialNavigationScans() {
@@ -4156,16 +4419,22 @@ function handlePotentialJobsNavigationClick(event) {
   const control = event.target.closest('a, button, [role="button"]');
   if (!isPotentialJobsNavigationControl(control)) return;
 
+  showLoadingBanner();
+  scheduleJobsPageRecoveryScans({ forceRestart: true });
   schedulePotentialNavigationScans();
 }
 
 function observePotentialJobsNavigation() {
   document.addEventListener('click', handlePotentialJobsNavigationClick, true);
-  window.addEventListener('popstate', schedulePotentialNavigationScans);
+  window.addEventListener('popstate', () => {
+    scheduleJobsPageRecoveryScans({ forceRestart: true });
+    schedulePotentialNavigationScans();
+  });
   window.addEventListener('pageshow', () => {
     if (location.href !== lastHref) {
       handleUrlChange();
     } else if (isLinkedInJobsPage()) {
+      scheduleJobsPageRecoveryScans({ forceRestart: true });
       schedulePotentialNavigationScans();
     }
   });
@@ -4184,6 +4453,9 @@ function watchUrlChanges() {
     if (document.body && document.body !== observedDomRoot) {
       ensureDomObserver();
       if (isLinkedInJobsPage()) {
+        if (!hasApplySignalCoverage()) {
+          scheduleJobsPageRecoveryScans();
+        }
         scheduleFallbackRescan(250);
       }
     }
@@ -4229,12 +4501,16 @@ function handleDomMutations(mutations) {
   }
 
   if (shouldDeferMutationScan) {
-    scheduleFallbackRescan(600);
+    scheduleFallbackRescan(isActivelyScrolling() ? 1600 : 600);
   } else if (hasAttributeMutation && !processedAny) {
-    scheduleFallbackRescan(1500);
+    scheduleFallbackRescan(isActivelyScrolling() ? 2200 : 1500);
   } else {
     debouncedScan();
   }
+}
+
+function observeScrollActivity() {
+  window.addEventListener('scroll', handleScrollActivity, { capture: true, passive: true });
 }
 
 function ensureDomObserver() {
@@ -4283,17 +4559,22 @@ function observePreferenceChanges() {
       const changedKeys = Object.keys(changes);
       const hasPreferenceChange = changedKeys.some((key) => preferenceKeys.includes(key));
       const hasDailyActivityChange = changedKeys.some((key) => dailyActivityKeys.includes(key));
-      if (!hasPreferenceChange && !hasDailyActivityChange) return;
+      const hasBillingChange = changedKeys.includes(BILLING_STORAGE_KEY);
+      if (!hasPreferenceChange && !hasDailyActivityChange && !hasBillingChange) return;
 
       Promise.all([
         hasPreferenceChange ? safeGetStorage() : Promise.resolve(null),
-        hasDailyActivityChange ? safeGetDailyActivity() : Promise.resolve(null)
-      ]).then(([prefs, storedDailyActivity]) => {
+        hasDailyActivityChange ? safeGetDailyActivity() : Promise.resolve(null),
+        hasBillingChange ? safeGetBilling() : Promise.resolve(null)
+      ]).then(([prefs, storedDailyActivity, storedBilling]) => {
         if (prefs) {
           currentPreferences = prefs;
         }
         if (storedDailyActivity) {
           dailyActivity = storedDailyActivity;
+        }
+        if (storedBilling) {
+          currentBilling = storedBilling;
         }
         scanJobCards({ forceRefresh: true });
       });
@@ -4312,13 +4593,15 @@ function init() {
       logChromeStorageError('ApplySignal failed during one-time reset', error);
       return [false, false];
     })
-    .then(() => Promise.all([safeGetStorage(), safeGetJobHistory(), safeGetDailyActivity()]))
-    .then(([prefs, storedJobHistory, storedDailyActivity]) => {
+    .then(() => Promise.all([safeGetStorage(), safeGetJobHistory(), safeGetDailyActivity(), safeGetBilling()]))
+    .then(([prefs, storedJobHistory, storedDailyActivity, storedBilling]) => {
       currentPreferences = prefs;
       jobHistory = storedJobHistory;
       dailyActivity = storedDailyActivity;
+      currentBilling = storedBilling;
       scanJobCards({ forceRefresh: true });
       observeDomChanges();
+      observeScrollActivity();
       watchUrlChanges();
       observePreferenceChanges();
       observeJobActions();

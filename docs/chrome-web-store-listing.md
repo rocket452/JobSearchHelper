@@ -20,13 +20,13 @@ ApplySignal helps job seekers review LinkedIn Jobs listings faster by adding sim
 
 While browsing LinkedIn Jobs, ApplySignal marks visible job cards as `Worth applying`, `Review first`, or `Low priority`. It also shows a short reason chip, a tooltip with the score breakdown, current-page summary filters, and local history hints for repeated or reappeared listings.
 
-This preview build scores up to 60 new jobs per day. Free scores reset the next day.
+The Free plan scores up to 60 new jobs per day. ExtensionPay-backed Pro status removes the daily scoring cap.
 
 ApplySignal is designed to stay lightweight and private:
 
 - Scores only visible LinkedIn Jobs page content already rendered in your browser.
 - Stores preferences, local job history, and daily activity state with `chrome.storage.local`.
-- Does not send job data, browsing data, or preferences to any external server.
+- Does not send LinkedIn job data, browsing data, or preferences to ExtensionPay.
 - Does not use LinkedIn APIs.
 - Does not automate applications, messages, scraping, or other LinkedIn actions.
 
@@ -50,12 +50,15 @@ No remote code is used. ApplySignal does not load or execute remotely hosted Jav
 
 ## Data Disclosure Draft
 
-ApplySignal processes visible LinkedIn Jobs page content locally in the browser, including job-card text and visible status labels. It stores preferences, local job history, and daily activity state with Chrome local storage. It does not transfer, sell, or share this data.
+ApplySignal processes visible LinkedIn Jobs page content locally in the browser, including job-card text and visible status labels. It stores preferences, local job history, ExtensionPay billing status, and daily activity state with Chrome local storage. It does not transfer, sell, or share LinkedIn job-card data.
+
+If a user opens checkout, subscription management, or login from the extension popup, ApplySignal uses ExtensionPay to manage paid status. It does not send LinkedIn job-card content in that flow.
 
 Suggested privacy category disclosure to review in the dashboard:
 
 - Website content: visible LinkedIn Jobs card content is processed locally.
 - User activity: LinkedIn Jobs dismiss/apply-visible states and extension preference choices may be stored locally.
+- Authentication/payment status: ExtensionPay paid status may be stored locally to unlock Pro limits.
 
 ## Screenshots Needed
 
@@ -63,6 +66,7 @@ Suggested privacy category disclosure to review in the dashboard:
 - TODO: Badge tooltip showing score breakdown.
 - TODO: Current Page Summary filters.
 - TODO: Extension popup preferences.
+- TODO: Extension popup plan status.
 
 ## Support URL
 
